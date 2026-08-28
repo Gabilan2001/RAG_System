@@ -5,8 +5,6 @@ import re
 from pathlib import Path
 from typing import Dict, List, Optional
 
-import chromadb
-from chromadb.utils import embedding_functions
 from dotenv import load_dotenv
 from groq import Groq
 
@@ -58,6 +56,18 @@ class RAGSystem:
         KNOWLEDGE_BASE_DIR.mkdir(parents=True, exist_ok=True)
         CHROMA_DB_DIR.mkdir(parents=True, exist_ok=True)
 
+        # Lazy-loaded only for /query and /rebuild (saves RAM on Render free tier).
+        self.embedding_fn = None
+        self.chroma_client = None
+        self.collection = None
+
+    def _ensure_vector_store(self) -> None:
+        if self.collection is not None:
+            return
+
+        import chromadb
+        from chromadb.utils import embedding_functions
+
         self.embedding_fn = embedding_functions.SentenceTransformerEmbeddingFunction(
             model_name="all-MiniLM-L6-v2"
         )
@@ -95,6 +105,8 @@ class RAGSystem:
         return chunks
 
     def build_index(self) -> int:
+        self._ensure_vector_store()
+
         self.chroma_client.delete_collection(COLLECTION_NAME)
         self.collection = self.chroma_client.get_or_create_collection(
             name=COLLECTION_NAME,
@@ -132,6 +144,8 @@ class RAGSystem:
         return file_path.read_text(encoding="utf-8")
 
     def retrieve(self, question: str, class_label: Optional[str] = None, n_results: int = 4) -> List[Dict]:
+        self._ensure_vector_store()
+
         where = {"class_label": class_label} if class_label else None
         results = self.collection.query(
             query_texts=[question],
@@ -303,7 +317,8 @@ ANSWER:"""
             ],
         }
 
-    def list_classes(self) -> Dict:
+    @staticmethod
+    def list_classes() -> Dict:
         return {
             "nutrient_deficiency": sorted(NUTRIENT_CLASSES),
             "fruit_disease": sorted(DISEASE_CLASSES),

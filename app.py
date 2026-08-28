@@ -39,7 +39,7 @@ def home():
 
 @app.route("/classes", methods=["GET"])
 def classes():
-    return jsonify(get_rag().list_classes())
+    return jsonify(RAGSystem.list_classes())
 
 
 @app.route("/explain", methods=["POST"])
