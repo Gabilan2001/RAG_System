@@ -1,0 +1,28 @@
+# Render Blueprint — web API + keep-alive cron (pings every 10 min)
+# After deploy, set APP_URL in the cron service to your live web URL if the name differs.
+
+services:
+  - type: web
+    name: tomato-rag-api
+    runtime: python
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    startCommand: gunicorn --bind 0.0.0.0:$PORT --timeout 120 app:app
+    envVars:
+      - key: PYTHON_VERSION
+        value: "3.9.18"
+      - key: GROQ_API_KEY
+        sync: false
+      - key: GROQ_MODEL
+        value: qwen/qwen3.8-27b
+
+  - type: cron
+    name: tomato-rag-keep-alive
+    runtime: python
+    plan: free
+    schedule: "*/10 * * * *"
+    buildCommand: "true"
+    startCommand: python scripts/keep_alive.py
+    envVars:
+      - key: APP_URL
+        value: https://tomato-rag-api.onrender.com

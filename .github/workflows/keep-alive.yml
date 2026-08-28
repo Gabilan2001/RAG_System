@@ -1,0 +1,16 @@
+# Optional: GitHub Actions keep-alive (use if you don't use Render cron)
+# Add secret RENDER_APP_URL = https://your-app.onrender.com
+
+name: Keep RAG API Alive
+
+on:
+  schedule:
+    - cron: "*/10 * * * *"
+  workflow_dispatch:
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Ping Render web service
+        run: curl -fsS "${{ secrets.RENDER_APP_URL }}/"
